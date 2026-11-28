@@ -1,6 +1,8 @@
 {
   "$comment": "Add an entry per thing to watch. Secrets are referenced by env var NAME (set them as GitHub Actions secrets), never by value.",
-  "notify": ["vrlegacy"],
+  "notify": [
+    "vrlegacy"
+  ],
   "alertAfterFailures": 2,
   "historyLimit": 2016,
   "monitors": [
@@ -18,8 +20,8 @@
       "name": "Fin OCR · Backend API",
       "group": "Fin OCR",
       "type": "http",
-      "url": "https://finocr.onrender.com/",
-      "expectText": "healthy",
+      "url": "https://finocr.onrender.com/health",
+      "expectText": "\"db\":\"ok\"",
       "timeoutMs": 90000,
       "attempts": 2,
       "repair": {
