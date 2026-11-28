@@ -1,0 +1,44 @@
+{
+  "$comment": "Add an entry per thing to watch. Secrets are referenced by env var NAME (set them as GitHub Actions secrets), never by value.",
+  "notify": ["vrlegacy"],
+  "alertAfterFailures": 2,
+  "historyLimit": 2016,
+  "monitors": [
+    {
+      "id": "fin-ocr-frontend",
+      "name": "Fin OCR · Frontend",
+      "group": "Fin OCR",
+      "type": "http",
+      "url": "https://fin-ocr-frontend.pages.dev/",
+      "expectText": "<div id=\"root\">",
+      "timeoutMs": 20000
+    },
+    {
+      "id": "fin-ocr-backend",
+      "name": "Fin OCR · Backend API",
+      "group": "Fin OCR",
+      "type": "http",
+      "url": "https://finocr.onrender.com/",
+      "expectText": "healthy",
+      "timeoutMs": 90000,
+      "attempts": 2,
+      "repair": {
+        "type": "render-deploy-hook",
+        "secret": "RENDER_DEPLOY_HOOK_FIN_OCR_BACKEND",
+        "cooldownMinutes": 60
+      }
+    },
+    {
+      "id": "fin-ocr-database",
+      "name": "Fin OCR · Supabase",
+      "group": "Fin OCR",
+      "type": "supabase",
+      "projectRef": "qvptwblpwelwcdjkzqcq",
+      "secret": "SUPABASE_ACCESS_TOKEN",
+      "repair": {
+        "type": "supabase-restore",
+        "cooldownMinutes": 30
+      }
+    }
+  ]
+}

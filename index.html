@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uptime Sentinel</title>
+<meta name="description" content="Status, uptime and auto-repair history for vrlegacy apps.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%2310b981'/></svg>">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --up: #10b981; --down: #ef4444; --unknown: #94a3b8; --warn: #f59e0b;
+    --empty: #e5e7eb; --shadow: 0 1px 2px rgb(15 23 42 / .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0d12; --panel: #12151c; --text: #e5e7eb; --muted: #8b95a7; --line: #232836;
+            --empty: #262b38; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 32px 0 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .banner { margin-top: 20px; padding: 16px 18px; border-radius: 12px; font-weight: 600;
+            display: flex; align-items: center; gap: 10px; background: var(--panel);
+            border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--unknown); }
+  .up .dot, .dot.up { background: var(--up); } .down .dot, .dot.down { background: var(--down); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+          padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .name { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+  .name a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .name a:hover { text-decoration: underline; }
+  .stats { display: flex; gap: 16px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stats b { color: var(--text); font-weight: 600; }
+  .bars { display: flex; gap: 2px; height: 28px; margin-top: 12px; }
+  .bars i { flex: 1; border-radius: 2px; background: var(--empty); min-width: 2px; }
+  .bars i.ok { background: var(--up); } .bars i.bad { background: var(--down); } .bars i.na { background: var(--unknown); }
+  .err { margin-top: 8px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--down); overflow-wrap: anywhere; }
+  .repair { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .incident { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .incident a { color: inherit; }
+  .pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .pill.open { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
+  .empty { color: var(--muted); font-size: 14px; }
+  @media (max-width: 560px) { .stats { gap: 12px; } .bars { height: 22px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Uptime Sentinel</h1>
+    <span class="muted" id="updated">Loading…</span>
+  </header>
+  <div class="banner" id="banner"><span class="dot"></span><span>Loading status…</span></div>
+  <div id="groups"></div>
+  <h2>Incidents</h2>
+  <div id="incidents"><p class="empty">Loading…</p></div>
+</main>
+<script>
+// Read data straight from the repo so it's fresh even when Pages hasn't rebuilt.
+const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : null;
+const repo = location.pathname.split("/").filter(Boolean)[0];
+const RAW = owner && repo ? `https://raw.githubusercontent.com/${owner}/${repo}/main/` : "./";
+const BARS = 90;
+
+async function getJson(p) {
+  for (const base of [RAW, "./"]) {
+    try {
+      const r = await fetch(base + p + "?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) return await r.json();
+    } catch {}
+  }
+  return null;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function ago(iso) {
+  if (!iso) return "never";
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+}
+function uptime(hist, hours) {
+  const since = Date.now() - hours * 3600e3;
+  const xs = hist.filter((h) => Date.parse(h.t) >= since && h.ok !== null);
+  if (!xs.length) return "—";
+  return (100 * xs.filter((h) => h.ok).length / xs.length).toFixed(xs.every((h) => h.ok) ? 0 : 2) + "%";
+}
+const issueUrl = (n) => owner && repo && n ? `https://github.com/${owner}/${repo}/issues/${n}` : null;
+
+async function render() {
+  const status = await getJson("data/status.json");
+  const incidents = (await getJson("data/incidents.json")) ?? [];
+  const groupsEl = document.getElementById("groups");
+
+  if (!status || !Object.keys(status.monitors ?? {}).length) {
+    document.getElementById("updated").textContent = "No data yet";
+    document.getElementById("banner").innerHTML = '<span class="dot"></span><span>Waiting for the first check to run</span>';
+    document.getElementById("incidents").innerHTML = '<p class="empty">None.</p>';
+    return;
+  }
+
+  const entries = Object.entries(status.monitors);
+  const hists = Object.fromEntries(await Promise.all(entries.map(async ([id]) => [id, (await getJson(`data/history/${id}.json`)) ?? []])));
+
+  document.getElementById("updated").textContent = `Last check ${ago(status.updated)}`;
+  const down = entries.filter(([, m]) => m.status === "down");
+  const banner = document.getElementById("banner");
+  banner.className = "banner " + (down.length ? "down" : "up");
+  banner.innerHTML = `<span class="dot"></span><span>${down.length
+    ? `${down.length} system${down.length > 1 ? "s" : ""} down: ${down.map(([, m]) => esc(m.name)).join(", ")}`
+    : "All systems operational"}</span>`;
+
+  const groups = {};
+  for (const [id, m] of entries) (groups[m.group ?? "Other"] ??= []).push([id, m]);
+
+  groupsEl.innerHTML = Object.entries(groups).map(([g, list]) => `
+    <h2>${esc(g)}</h2>
+    ${list.map(([id, m]) => {
+      const h = hists[id];
+      const last = h.slice(-BARS);
+      const pad = Array(Math.max(0, BARS - last.length)).fill("<i></i>").join("");
+      const bars = last.map((x) => `<i class="${x.ok === null ? "na" : x.ok ? "ok" : "bad"}" title="${esc(new Date(x.t).toLocaleString())} · ${x.ok === null ? "skipped" : x.ok ? "up" : "down"} · ${x.ms}ms${x.code ? " · " + esc(x.code) : ""}"></i>`).join("");
+      const label = m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.name)}</a>` : esc(m.name);
+      const rep = m.lastRepair ? `<div class="repair">Last auto-repair ${ago(m.lastRepair.at)}: ${esc(m.lastRepair.type)} — ${esc(m.lastRepair.detail)}</div>` : "";
+      return `<div class="card">
+        <div class="row">
+          <div class="name"><span class="dot ${esc(m.status)}"></span>${label}</div>
+          <div class="stats"><span><b>${m.ms ?? "—"}</b> ms</span><span>24h <b>${uptime(h, 24)}</b></span><span>7d <b>${uptime(h, 168)}</b></span></div>
+        </div>
+        <div class="bars" aria-label="Last ${BARS} checks">${pad}${bars}</div>
+        ${m.status !== "up" && m.error ? `<div class="err">${esc(m.error)}</div>` : ""}
+        ${rep}
+      </div>`;
+    }).join("")}`).join("");
+
+  document.getElementById("incidents").innerHTML = incidents.length
+    ? incidents.slice(0, 20).map((i) => {
+        const url = issueUrl(i.issue);
+        const dur = i.resolvedAt ? `${Math.max(1, Math.round((Date.parse(i.resolvedAt) - Date.parse(i.startedAt)) / 60000))} min` : "ongoing";
+        return `<div class="card incident">
+          <div><b>${url ? `<a href="${url}" target="_blank" rel="noopener">${esc(i.name)}</a>` : esc(i.name)}</b>
+            <div class="muted">${esc(new Date(i.startedAt).toLocaleString())} · ${dur}${i.repairs?.length ? ` · ${i.repairs.length} repair attempt${i.repairs.length > 1 ? "s" : ""}` : ""}</div>
+            <div class="err">${esc(i.error)}</div></div>
+          <span class="pill ${i.resolvedAt ? "" : "open"}">${i.resolvedAt ? "resolved" : "open"}</span>
+        </div>`;
+      }).join("")
+    : '<p class="empty">No incidents recorded.</p>';
+}
+
+render();
+setInterval(render, 60000);
+</script>
+</body>
+</html>
