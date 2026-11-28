@@ -1,0 +1,43 @@
+{
+  "updated": "2026-11-28T13:40:11.470Z",
+  "monitors": {
+    "fin-ocr-frontend": {
+      "status": "up",
+      "consecutiveFailures": 0,
+      "name": "Fin OCR · Frontend",
+      "group": "Fin OCR",
+      "type": "http",
+      "url": "https://fin-ocr-frontend.pages.dev/",
+      "lastCheck": "2026-11-28T13:40:11.470Z",
+      "ms": 323,
+      "code": 200,
+      "error": null,
+      "since": "2026-11-28T13:40:11.470Z",
+      "incidentIssue": null
+    },
+    "fin-ocr-backend": {
+      "status": "unknown",
+      "consecutiveFailures": 1,
+      "name": "Fin OCR · Backend API",
+      "group": "Fin OCR",
+      "type": "http",
+      "url": "https://finocr.onrender.com/",
+      "lastCheck": "2026-11-28T13:40:11.470Z",
+      "ms": 90000,
+      "code": null,
+      "error": "Timed out after 90000ms"
+    },
+    "fin-ocr-database": {
+      "status": "unknown",
+      "consecutiveFailures": 0,
+      "name": "Fin OCR · Supabase",
+      "group": "Fin OCR",
+      "type": "supabase",
+      "url": null,
+      "lastCheck": "2026-11-28T13:40:11.470Z",
+      "ms": 0,
+      "code": null,
+      "error": "Secret SUPABASE_ACCESS_TOKEN not set"
+    }
+  }
+}
