@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T13:40:11.470Z",
+  "updated": "2026-11-28T17:32:38.855Z",
   "monitors": {
     "fin-ocr-frontend": {
       "status": "up",
@@ -8,24 +8,26 @@
       "group": "Fin OCR",
       "type": "http",
       "url": "https://fin-ocr-frontend.pages.dev/",
-      "lastCheck": "2026-11-28T13:40:11.470Z",
-      "ms": 323,
+      "lastCheck": "2026-11-28T17:32:38.855Z",
+      "ms": 222,
       "code": 200,
       "error": null,
       "since": "2026-11-28T13:40:11.470Z",
       "incidentIssue": null
     },
     "fin-ocr-backend": {
-      "status": "unknown",
-      "consecutiveFailures": 1,
+      "status": "up",
+      "consecutiveFailures": 0,
       "name": "Fin OCR · Backend API",
       "group": "Fin OCR",
       "type": "http",
-      "url": "https://finocr.onrender.com/",
-      "lastCheck": "2026-11-28T13:40:11.470Z",
-      "ms": 90000,
-      "code": null,
-      "error": "Timed out after 90000ms"
+      "url": "https://finocr.onrender.com/health",
+      "lastCheck": "2026-11-28T17:32:38.855Z",
+      "ms": 807,
+      "code": 200,
+      "error": null,
+      "since": "2026-11-28T17:32:38.855Z",
+      "incidentIssue": null
     },
     "fin-ocr-database": {
       "status": "unknown",
@@ -34,7 +36,7 @@
       "group": "Fin OCR",
       "type": "supabase",
       "url": null,
-      "lastCheck": "2026-11-28T13:40:11.470Z",
+      "lastCheck": "2026-11-28T17:32:38.855Z",
       "ms": 0,
       "code": null,
       "error": "Secret SUPABASE_ACCESS_TOKEN not set"
