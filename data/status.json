@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T22:56:29.935Z",
+  "updated": "2026-12-23T03:00:18.645Z",
   "monitors": {
     "fin-ocr-frontend": {
       "status": "up",
@@ -8,8 +8,8 @@
       "group": "Fin OCR",
       "type": "http",
       "url": "https://fin-ocr-frontend.pages.dev/",
-      "lastCheck": "2026-12-22T22:56:29.935Z",
-      "ms": 259,
+      "lastCheck": "2026-12-23T03:00:18.645Z",
+      "ms": 420,
       "code": 200,
       "error": null,
       "since": "2026-11-28T13:40:11.470Z",
@@ -22,8 +22,8 @@
       "group": "Fin OCR",
       "type": "http",
       "url": "https://finocr.onrender.com/health",
-      "lastCheck": "2026-12-22T22:56:29.935Z",
-      "ms": 36145,
+      "lastCheck": "2026-12-23T03:00:18.645Z",
+      "ms": 40395,
       "code": 200,
       "error": null,
       "since": "2026-11-28T17:32:38.855Z",
@@ -36,7 +36,7 @@
       "group": "Fin OCR",
       "type": "supabase",
       "url": null,
-      "lastCheck": "2026-12-22T22:56:29.935Z",
+      "lastCheck": "2026-12-23T03:00:18.645Z",
       "ms": 0,
       "code": null,
       "error": "Secret SUPABASE_ACCESS_TOKEN not set"
